@@ -14,9 +14,21 @@ class ResumeAnalysisRepository(BaseRepository[ResumeAnalysis]):
     def create_analysis(self, db : Session, analysis : ResumeAnalysis) -> ResumeAnalysis:
         return self.create(db, analysis)
     
-    def get_latest_analysis(self, db : Session, resume_id : int) -> ResumeAnalysis | None:
-        stmt = (select(ResumeAnalysis).where(ResumeAnalysis.resume_id == resume_id).order_by(ResumeAnalysis.created_at.desc()).limit(1))
-
+    def get_latest_analysis(
+        self,
+        db: Session,
+        resume_id: int,
+    ) -> ResumeAnalysis | None:
+        stmt = (
+            select(ResumeAnalysis)
+            .where(ResumeAnalysis.resume_id == resume_id)
+            .order_by(
+                ResumeAnalysis.created_at.desc(),
+                ResumeAnalysis.id.desc(),
+            )
+            .limit(1)
+        )
+        
         return db.execute(stmt).scalar_one_or_none()
 
     def get_analysis_history(

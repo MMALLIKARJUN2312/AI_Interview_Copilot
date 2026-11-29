@@ -122,6 +122,44 @@ def test_get_resume_analysis_returns_latest_analysis(client, auth_headers, uploa
     assert body["resume_id"] == resume_id
     assert body["ats_score"] == 82
     assert body["target_role"] == "Backend Engineer"
+    
+def test_get_resume_analysis_matches_history_when_timestamps_tie(
+    client,
+    auth_headers,
+    uploaded_resume,
+    db_engine,
+):
+    resume_id = uploaded_resume["resume_id"]
+
+    with Session(db_engine) as db:
+        original = db.get(ResumeAnalysis, uploaded_resume["analysis_id"])
+        assert original is not None
+
+        newer = ResumeAnalysis(
+            resume_id=resume_id,
+            created_at=original.created_at,
+            ats_score=95,
+            strengths=["Clear impact"],
+            weaknesses=[],
+            suggestions=[],
+            provider="fake",
+            model="fake-model",
+            processing_time_ms=1,
+            status=AnalysisStatus.SUCCESS,
+        )
+        db.add(newer)
+        db.flush()
+        newer_id = newer.id
+        db.commit()
+
+    report = client.get(f"/resume/{resume_id}/analysis", headers=auth_headers)
+    history = client.get(f"/resume/{resume_id}/analyses", headers=auth_headers)
+
+    assert report.status_code == 200
+    assert history.status_code == 200
+    assert report.json()["analysis_id"] == newer_id
+    assert report.json()["ats_score"] == 95
+    assert history.json()[0]["id"] == newer_id
 
 def test_get_resume_analysis_not_found_for_other_user(client, uploaded_resume, other_auth_headers):
     resume_id = uploaded_resume["resume_id"]
