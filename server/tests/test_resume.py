@@ -991,6 +991,56 @@ def test_reanalyze_resume_for_new_target_role(
             == 2
         )
 
+def test_failed_reanalysis_preserves_previous_report(
+    client,
+    auth_headers,
+    uploaded_resume,
+    monkeypatch,
+):
+    resume_id = uploaded_resume["resume_id"]
+    path = f"/resume/{resume_id}"
+
+    before = client.get(path, headers=auth_headers)
+    assert before.status_code == 200
+
+    monkeypatch.setattr(
+        "app.api.v1.resume.get_storage_backend",
+        lambda: FakeStorage(),
+    )
+
+    def fail_analysis(*args, **kwargs):
+        raise RuntimeError("Temporary provider failure")
+
+    monkeypatch.setattr(
+        "app.api.v1.resume.ResumeService.analyze_resume",
+        fail_analysis,
+    )
+
+    failed = client.post(
+        f"{path}/reanalyze",
+        headers=auth_headers,
+        json={
+            "target_role": "Platform Engineer",
+            "job_description": "Build internal developer tools",
+        },
+    )
+    assert failed.status_code == 503
+
+    detail = client.get(path, headers=auth_headers)
+    assert detail.status_code == 200
+    assert detail.json()["status"] == "analyzed"
+    assert detail.json()["target_role"] == before.json()["target_role"]
+    assert detail.json()["job_description"] == before.json()["job_description"]
+
+    report = client.get(f"{path}/analysis", headers=auth_headers)
+    assert report.status_code == 200
+    assert report.json()["analysis_id"] == uploaded_resume["analysis_id"]
+    assert report.json()["ats_score"] == uploaded_resume["ats_score"]
+    assert report.json()["target_role"] == before.json()["target_role"]
+
+    history = client.get(f"{path}/analyses", headers=auth_headers)
+    assert history.status_code == 200
+    assert [item["status"] for item in history.json()] == ["failed", "success"]
 
 def test_reanalyze_resume_hides_other_users_resume(
     client,

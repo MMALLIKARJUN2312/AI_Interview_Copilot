@@ -18,19 +18,25 @@ class ResumeAnalysisRepository(BaseRepository[ResumeAnalysis]):
         self,
         db: Session,
         resume_id: int,
+        *,
+        successful_only: bool = False,
     ) -> ResumeAnalysis | None:
-        stmt = (
-            select(ResumeAnalysis)
-            .where(ResumeAnalysis.resume_id == resume_id)
-            .order_by(
-                ResumeAnalysis.created_at.desc(),
-                ResumeAnalysis.id.desc(),
-            )
-            .limit(1)
+        stmt = select(ResumeAnalysis).where(
+            ResumeAnalysis.resume_id == resume_id,
         )
-        
-        return db.execute(stmt).scalar_one_or_none()
 
+        if successful_only:
+            stmt = stmt.where(
+                ResumeAnalysis.status == AnalysisStatus.SUCCESS,
+            )
+
+        stmt = stmt.order_by(
+            ResumeAnalysis.created_at.desc(),
+            ResumeAnalysis.id.desc(),
+        ).limit(1)
+
+        return db.execute(stmt).scalar_one_or_none()
+    
     def get_analysis_history(
         self,
         db: Session,

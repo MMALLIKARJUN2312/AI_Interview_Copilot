@@ -431,9 +431,6 @@ async def reanalyze_resume(
             detail="Unable to access the uploaded resume",
         ) from error
 
-    resume.target_role = payload.target_role
-    resume.job_description = payload.job_description
-
     try:
         resume_service = ResumeService()
 
@@ -443,8 +440,8 @@ async def reanalyze_resume(
 
         generation = resume_service.analyze_resume(
             extracted_text,
-            resume.target_role,
-            resume.job_description,
+            payload.target_role,
+            payload.job_description,
         )
     except Exception as error:
         logger.exception(
@@ -454,7 +451,8 @@ async def reanalyze_resume(
             current_user.id,
         )
 
-        resume_repository.mark_failed(resume)
+        if resume.status != ResumeStatus.ANALYZED:
+            resume_repository.mark_failed(resume)
 
         resume_analysis_repository.create_analysis(
             db,
@@ -483,6 +481,8 @@ async def reanalyze_resume(
 
     result = generation.data
 
+    resume.target_role = payload.target_role
+    resume.job_description = payload.job_description
     resume.extracted_text = extracted_text
 
     analysis = ResumeAnalysis(
@@ -608,9 +608,24 @@ def get_resume_analysis(
 
     analysis = resume_analysis_repository.get_latest_analysis(db, resume.id)
 
-    if analysis is None or analysis.status != AnalysisStatus.SUCCESS:
-        raise HTTPException(status_code=404, detail="No successful analysis found for this resume")
+    if resume.status != ResumeStatus.ANALYZED:
+        raise HTTPException(
+            status_code=404,
+            detail="No successful analysis found for this resume",
+        )
 
+    analysis = resume_analysis_repository.get_latest_analysis(
+        db,
+        resume.id,
+        successful_only=True,
+    )
+
+    if analysis is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No successful analysis found for this resume",
+        )
+        
     return ResumeAnalysisResponse(
         resume_id=resume.id,
         analysis_id=analysis.id,
