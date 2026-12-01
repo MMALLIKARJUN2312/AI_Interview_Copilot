@@ -142,6 +142,8 @@ function ResumeDetail({ resumeId }: { resumeId: number }) {
     useState("");
   const [reanalyzeError, setReanalyzeError] =
     useState<string | null>(null);
+  const [reanalyzeSuccessRole, setReanalyzeSuccessRole] =
+    useState<string | null>(null);
   const [isReanalyzing, setIsReanalyzing] =
     useState(false);
 
@@ -222,6 +224,7 @@ useEffect(() => {
   event: FormEvent<HTMLFormElement>,
 ): Promise<void> {
   event.preventDefault();
+  setReanalyzeSuccessRole(null);
 
   const normalizedTargetRole =
     targetRoleInput.trim();
@@ -248,6 +251,7 @@ useEffect(() => {
     });
 
     setAnalysis(result);
+    setReanalyzeSuccessRole(result.target_role);
 
     setResume((currentResume) =>
       currentResume
@@ -495,7 +499,7 @@ async function handleDownloadResume(): Promise<void> {
       )}
 
       {analysis && (
-        <Card className="animate-fade-in-up mb-6">
+        <Card id="ats-report" className="animate-fade-in-up mb-6 scroll-mt-24">
           <CardHeader>
             <div className="flex items-center justify-between gap-4">
               <div>
@@ -681,13 +685,28 @@ async function handleDownloadResume(): Promise<void> {
       </div>
 
       {reanalyzeError && (
-        <p
-          role="alert"
-          className="text-sm text-destructive"
-        >
-          {reanalyzeError}
-        </p>
-      )}
+  <div role="alert" className="space-y-1">
+    <p className="text-sm text-destructive">{reanalyzeError}</p>
+    {analysis && (
+      <p className="text-sm text-muted-foreground">
+        The report shown above is the last result loaded for{" "}
+        <strong>{analysis.target_role}</strong>.
+      </p>
+    )}
+  </div>
+)}
+
+{reanalyzeSuccessRole !== null && (
+  <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
+    <p>Analysis updated for {reanalyzeSuccessRole}.</p>
+    <a
+      href="#ats-report"
+      className="font-medium text-primary underline underline-offset-4"
+    >
+      View updated report
+    </a>
+  </div>
+)}
 
       <Button
         type="submit"
