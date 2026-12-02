@@ -152,9 +152,8 @@ function DashboardContent() {
   const [isStatisticsLoading, setIsStatisticsLoading] =
     useState(true);
   const [interviewProgress, setInterviewProgress] =
-    useState<InterviewProgressPoint[] | null>(
-      null,
-    );
+    useState<InterviewProgressPoint[] | "error" | null>(null);
+  const [progressRequestVersion, setProgressRequestVersion] = useState(0);
   const [hasMoreResumes, setHasMoreResumes] = useState(false);
   const [resumeStatistics, setResumeStatistics] =
     useState<ResumeStatistics | null>(null);
@@ -278,15 +277,14 @@ useEffect(() => {
 
   async function loadInterviewProgress(): Promise<void> {
     try {
-      const result =
-        await api.getInterviewProgress(10);
+      const points = await api.getInterviewProgress(10);
 
       if (!cancelled) {
-        setInterviewProgress(result);
+        setInterviewProgress(points);
       }
     } catch {
       if (!cancelled) {
-        setInterviewProgress([]);
+        setInterviewProgress("error");
       }
     }
   }
@@ -296,7 +294,7 @@ useEffect(() => {
   return () => {
     cancelled = true;
   };
-}, []);
+}, [progressRequestVersion]);
 
 useEffect(() => {
   let cancelled = false;
@@ -785,9 +783,26 @@ function handleClearResumeSearch(): void {
 
           <CardContent>
             {interviewProgress === null ? (
-              <p className="text-sm text-muted-foreground">
+              <p role="status" className="text-sm text-muted-foreground">
                 Loading score trend…
               </p>
+            ) : interviewProgress === "error" ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <p role="alert" className="text-sm text-destructive">
+                  Unable to load your interview scores.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setInterviewProgress(null);
+                    setProgressRequestVersion((version) => version + 1);
+                  }}
+                >
+                  Retry
+                </Button>
+              </div>
             ) : interviewProgress.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Complete at least one interview to start
