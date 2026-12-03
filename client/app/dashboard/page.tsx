@@ -154,6 +154,22 @@ function DashboardContent() {
   const [interviewProgress, setInterviewProgress] =
     useState<InterviewProgressPoint[] | "error" | null>(null);
   const [progressRequestVersion, setProgressRequestVersion] = useState(0);
+  const [progressRole, setProgressRole] = useState("");
+
+  const progressPoints = Array.isArray(interviewProgress)
+    ? interviewProgress
+    : [];
+  const progressRoles = [...new Set(
+    progressPoints.map((point) => point.target_role),
+  )].sort((a, b) => a.localeCompare(b));
+
+  const activeProgressRole = progressRoles.includes(progressRole)
+    ? progressRole
+    : "";
+
+  const visibleProgress = activeProgressRole
+    ? progressPoints.filter((point) => point.target_role === activeProgressRole)
+    : progressPoints;
   const [hasMoreResumes, setHasMoreResumes] = useState(false);
   const [resumeStatistics, setResumeStatistics] =
     useState<ResumeStatistics | null>(null);
@@ -775,13 +791,30 @@ function handleClearResumeSearch(): void {
               Interview score trend
             </CardTitle>
 
-            <CardDescription>
-              Your latest completed interview scores,
-              shown from oldest to newest.
-            </CardDescription>
+          <CardDescription>
+            Up to 10 recent completed interview scores, shown from oldest to newest.
+          </CardDescription>
           </CardHeader>
 
           <CardContent>
+            {progressRoles.length > 1 && (
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <Label htmlFor="interview-trend-role">Target role</Label>
+              <select
+                id="interview-trend-role"
+                value={activeProgressRole}
+                onChange={(event) => setProgressRole(event.target.value)}
+                className="h-9 min-w-0 max-w-full rounded-md border border-input bg-background px-3 text-sm focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">All recent roles</option>
+                {progressRoles.map((role) => (
+                  <option key={role} value={role}>
+                    {role}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
             {interviewProgress === null ? (
               <p role="status" className="text-sm text-muted-foreground">
                 Loading score trend…
@@ -813,7 +846,7 @@ function handleClearResumeSearch(): void {
                 className="space-y-4"
                 aria-label="Recent completed interview scores"
               >
-                {interviewProgress.map((point) => (
+                {visibleProgress.map((point) => (
                   <li key={point.id}>
                     <Link
                       href={`/interview/${point.id}`}
