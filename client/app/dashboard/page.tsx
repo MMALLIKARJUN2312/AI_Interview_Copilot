@@ -170,6 +170,19 @@ function DashboardContent() {
   const visibleProgress = activeProgressRole
     ? progressPoints.filter((point) => point.target_role === activeProgressRole)
     : progressPoints;
+  const latestProgress = visibleProgress[visibleProgress.length - 1];
+
+  const previousRoleProgress = latestProgress
+    ? visibleProgress
+        .slice(0, -1)
+        .reverse()
+        .find((point) => point.target_role === latestProgress.target_role)
+    : undefined;
+
+  const progressDelta =
+    latestProgress && previousRoleProgress
+      ? latestProgress.overall_score - previousRoleProgress.overall_score
+      : null;
   const [hasMoreResumes, setHasMoreResumes] = useState(false);
   const [resumeStatistics, setResumeStatistics] =
     useState<ResumeStatistics | null>(null);
@@ -813,6 +826,28 @@ function handleClearResumeSearch(): void {
                   </option>
                 ))}
               </select>
+            </div>
+          )}
+          {latestProgress && (
+            <div
+              aria-live="polite"
+              className="mb-4 space-y-1 rounded-lg border border-border p-3"
+            >
+              <p className="text-sm font-medium">
+                Latest score: {latestProgress.overall_score}/100
+                {" · "}
+                {latestProgress.target_role}
+              </p>
+
+              <p className="text-sm text-muted-foreground">
+                {progressDelta === null
+                  ? "No earlier scored attempt for this role in the recent results."
+                  : progressDelta === 0
+                    ? "No change from the previous scored attempt for this role."
+                    : `${progressDelta > 0 ? "+" : ""}${progressDelta} ${
+                        Math.abs(progressDelta) === 1 ? "point" : "points"
+                      } compared with the previous scored attempt for this role.`}
+              </p>
             </div>
           )}
             {interviewProgress === null ? (
