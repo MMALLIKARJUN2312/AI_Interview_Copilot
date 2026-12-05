@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Download,
   FileText,
   Inbox,
   KeyRound,
@@ -646,6 +647,42 @@ function handleClearResumeSearch(): void {
   setResumeSearchQuery("");
 }
 
+function handleExportProgress(): void {
+  if (visibleProgress.length === 0) return;
+
+  const rows = [
+    ["Completed at", "Target role", "Overall score"],
+    ...visibleProgress.map((point) => [
+      point.completed_at,
+      point.target_role,
+      String(point.overall_score),
+    ]),
+  ];
+
+  const csv = rows
+    .map((row) =>
+      row
+        .map((value) => `"${value.replace(/"/g, '""')}"`)
+        .join(","),
+    )
+    .join("\r\n");
+
+  const blob = new Blob(["\uFEFF", csv], {
+    type: "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = `interview-score-history-${new Date()
+    .toISOString()
+    .slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
   return (
     <div className="mx-auto w-full max-w-4xl flex-1 px-4 py-10">
       <div className="animate-fade-in-up mb-8 flex items-center justify-between">
@@ -808,8 +845,20 @@ function handleClearResumeSearch(): void {
             Up to 10 recent completed interview scores, shown from oldest to newest.
           </CardDescription>
           </CardHeader>
-
           <CardContent>
+            {visibleProgress.length > 0 && (
+              <div className="mb-4 flex justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportProgress}
+                >
+                  <Download className="size-4" />
+                  Export scores
+                </Button>
+              </div>
+            )}
             {progressRoles.length > 1 && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <Label htmlFor="interview-trend-role">Target role</Label>
