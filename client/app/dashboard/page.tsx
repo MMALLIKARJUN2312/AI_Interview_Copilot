@@ -650,14 +650,34 @@ function handleClearResumeSearch(): void {
 function handleExportProgress(): void {
   if (visibleProgress.length === 0) return;
 
-  const rows = [
-    ["Completed at", "Target role", "Overall score"],
-    ...visibleProgress.map((point) => [
+  const previousScoreByRole = new Map<string, number>();
+
+const rows = [
+  [
+    "Completed at",
+    "Target role",
+    "Overall score",
+    "Change vs previous exported score (points)",
+  ],
+  ...visibleProgress.map((point) => {
+    const previousScore = previousScoreByRole.get(point.target_role);
+    previousScoreByRole.set(point.target_role, point.overall_score);
+
+    const scoreChange =
+      previousScore === undefined
+        ? ""
+        : point.overall_score - previousScore;
+
+    return [
       point.completed_at,
       point.target_role,
       String(point.overall_score),
-    ]),
-  ];
+      scoreChange === ""
+        ? ""
+        : `${scoreChange > 0 ? "+" : ""}${scoreChange}`,
+    ];
+  }),
+];
 
   const csv = rows
     .map((row) =>
