@@ -100,6 +100,21 @@ function EmptyState({
   );
 }
 
+function formatRoleForCsv(role: string): string {
+  const startsWithFormulaMarker = /^[=+\-@＝＋－＠]/u.test(
+    role.trimStart(),
+  );
+
+  const startsWithControlCharacter =
+    role.startsWith("\t") ||
+    role.startsWith("\r") ||
+    role.startsWith("\n");
+
+  return startsWithFormulaMarker || startsWithControlCharacter
+    ? `Role: ${role}`
+    : role;
+}
+
 function formatProgressDate(
   value: string,
 ): string {
@@ -670,7 +685,7 @@ const rows = [
 
     return [
       point.completed_at,
-      point.target_role,
+      formatRoleForCsv(point.target_role),
       String(point.overall_score),
       scoreChange === ""
         ? ""
