@@ -201,9 +201,9 @@ function DashboardContent() {
       : null;
   const [hasMoreResumes, setHasMoreResumes] = useState(false);
   const [resumeStatistics, setResumeStatistics] =
-    useState<ResumeStatistics | null>(null);
-  const [isResumeStatisticsLoading,setIsResumeStatisticsLoading] = 
-    useState(true);
+    useState<ResumeStatistics | "error" | null>(null);
+  const [resumeStatisticsRequestVersion, setResumeStatisticsRequestVersion] =
+    useState(0);
   const [hasMoreSessions, setHasMoreSessions] = useState(false);
   const [isLoadingMoreResumes, setIsLoadingMoreResumes] =
   useState(false);
@@ -345,26 +345,15 @@ useEffect(() => {
   let cancelled = false;
 
   async function loadResumeStatistics(): Promise<void> {
-    setIsResumeStatisticsLoading(true);
-
     try {
       const result = await api.getResumeStatistics();
 
       if (!cancelled) {
         setResumeStatistics(result);
       }
-    } catch (error) {
+    } catch {
       if (!cancelled) {
-        setResumeStatistics(null);
-        setError(
-          error instanceof ApiError
-            ? error.message
-            : "Unable to load resume insights.",
-        );
-      }
-    } finally {
-      if (!cancelled) {
-        setIsResumeStatisticsLoading(false);
+        setResumeStatistics("error");
       }
     }
   }
@@ -374,7 +363,7 @@ useEffect(() => {
   return () => {
     cancelled = true;
   };
-}, []);
+}, [resumeStatisticsRequestVersion]);
 
 useEffect(() => {
   let cancelled = false;
@@ -741,11 +730,28 @@ const rows = [
     Resume insights
   </h2>
 
-  {isResumeStatisticsLoading ? (
-    <p className="text-sm text-muted-foreground">
-      Loading resume insights…
+{resumeStatistics === null ? (
+  <p role="status" className="text-sm text-muted-foreground">
+    Loading resume insights…
+  </p>
+) : resumeStatistics === "error" ? (
+  <div className="flex flex-wrap items-center gap-3">
+    <p role="alert" className="text-sm text-destructive">
+      Unable to load resume insights.
     </p>
-  ) : resumeStatistics ? (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={() => {
+        setResumeStatistics(null);
+        setResumeStatisticsRequestVersion((version) => version + 1);
+      }}
+    >
+      Retry
+    </Button>
+  </div>
+) : (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <Card>
         <CardContent className="p-4">
@@ -793,7 +799,7 @@ const rows = [
         </CardContent>
       </Card>
     </div>
-  ) : null}
+  )}
 </section>
 
       <section
