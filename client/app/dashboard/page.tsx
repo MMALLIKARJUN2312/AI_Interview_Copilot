@@ -164,9 +164,8 @@ function DashboardContent() {
   const [sessions, setSessions] =
     useState<SessionSummary[] | null>(null);
   const [statistics, setStatistics] =
-    useState<InterviewStatistics | null>(null);
-  const [isStatisticsLoading, setIsStatisticsLoading] =
-    useState(true);
+    useState<InterviewStatistics | "error" | null>(null);
+  const [statisticsRequestVersion, setStatisticsRequestVersion] = useState(0);
   const [interviewProgress, setInterviewProgress] =
     useState<InterviewProgressPoint[] | "error" | null>(null);
   const [progressRequestVersion, setProgressRequestVersion] = useState(0);
@@ -285,27 +284,15 @@ useEffect(() => {
   let cancelled = false;
 
   async function loadStatistics(): Promise<void> {
-    setIsStatisticsLoading(true);
-
     try {
-      const result =
-        await api.getInterviewStatistics();
+      const result = await api.getInterviewStatistics();
 
       if (!cancelled) {
         setStatistics(result);
       }
-    } catch (error) {
+    } catch {
       if (!cancelled) {
-        setStatistics(null);
-        setError(
-          error instanceof ApiError
-            ? error.message
-            : "Unable to load your progress summary.",
-        );
-      }
-    } finally {
-      if (!cancelled) {
-        setIsStatisticsLoading(false);
+        setStatistics("error");
       }
     }
   }
@@ -315,7 +302,7 @@ useEffect(() => {
   return () => {
     cancelled = true;
   };
-}, []);
+}, [statisticsRequestVersion]);
 
 useEffect(() => {
   let cancelled = false;
@@ -813,11 +800,28 @@ const rows = [
           Interview progress summary
         </h2>
 
-        {isStatisticsLoading ? (
-          <p className="text-sm text-muted-foreground">
-            Loading progress summary…
-          </p>
-        ) : statistics ? (
+{statistics === null ? (
+  <p role="status" className="text-sm text-muted-foreground">
+    Loading progress summary…
+  </p>
+) : statistics === "error" ? (
+  <div className="flex flex-wrap items-center gap-3">
+    <p role="alert" className="text-sm text-destructive">
+      Unable to load your interview progress summary.
+    </p>
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={() => {
+        setStatistics(null);
+        setStatisticsRequestVersion((version) => version + 1);
+      }}
+    >
+      Retry
+    </Button>
+  </div>
+) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Card>
               <CardContent className="p-4">
@@ -865,7 +869,7 @@ const rows = [
               </CardContent>
             </Card>
           </div>
-        ) : null}
+        )}
       </section>
 
       <section
