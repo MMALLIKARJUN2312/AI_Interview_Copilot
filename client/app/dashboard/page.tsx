@@ -144,7 +144,8 @@ function DashboardContent() {
   } = useAuth();
 
   const [resumes, setResumes] =
-    useState<ResumeSummary[] | null>(null);
+    useState<ResumeSummary[] | "error" | null>(null);
+  const [resumeListRequestVersion, setResumeListRequestVersion] = useState(0);
   const [resumeSort, setResumeSort] =
     useState<ResumeSort>("newest");
   const [resumeStatusFilter, setResumeStatusFilter] =
@@ -237,7 +238,7 @@ useEffect(() => {
 
   async function loadResumes(): Promise<void> {
     setResumes(null);
-    setError(null);
+    setHasMoreResumes(false);
 
     try {
       const resumeList = await api.listResumes({
@@ -262,7 +263,7 @@ useEffect(() => {
       );
     } catch (error) {
       if (!cancelled) {
-        setResumes([]);
+        setResumes("error");
         setHasMoreResumes(false);
         setError(
           error instanceof ApiError
@@ -278,7 +279,7 @@ useEffect(() => {
   return () => {
     cancelled = true;
   };
-}, [resumeSearchQuery, resumeSort, resumeStatusFilter]);
+}, [resumeSearchQuery, resumeSort, resumeStatusFilter, resumeListRequestVersion]);
 
 useEffect(() => {
   let cancelled = false;
@@ -400,7 +401,7 @@ useEffect(() => {
 
 async function handleLoadMoreResumes(): Promise<void> {
   if (
-    resumes === null ||
+    !Array.isArray(resumes) ||
     isLoadingMoreResumes ||
     !hasMoreResumes
   ) {
@@ -424,9 +425,9 @@ async function handleLoadMoreResumes(): Promise<void> {
     });
 
     setResumes((currentResumes) =>
-      currentResumes === null
-        ? nextPage
-        : appendUniqueById(currentResumes, nextPage),
+      Array.isArray(currentResumes)
+        ? appendUniqueById(currentResumes, nextPage)
+        : currentResumes,
     );
 
     setHasMoreResumes(
@@ -1139,7 +1140,26 @@ const rows = [
           </div>
         </div>
         {resumes === null ? (
-          <p className="text-sm text-muted-foreground">Loading…</p>
+          <p role="status" className="text-sm text-muted-foreground">
+            Loading resumes…
+          </p>
+        ) : resumes === "error" ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p role="alert" className="text-sm text-destructive">
+              Unable to load your resumes.
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setResumes(null);
+                setResumeListRequestVersion((version) => version + 1);
+              }}
+            >
+              Retry
+            </Button>
+          </div>
         ) : resumes.length === 0 ? (
           <EmptyState
             icon={Inbox}
