@@ -13,14 +13,30 @@ def make_settings(**overrides: object) -> Settings:
         "REFRESH_COOKIE_SAMESITE": "lax",
         "REFRESH_COOKIE_DOMAIN": None,
     }
+
+    if overrides.get("ENVIRONMENT") == "production":
+        production_defaults: dict[str, object] = {
+            "JWT_SECRET": "prod-secret-key-with-more-than-thirty-two-bytes-12345",
+            "REFRESH_COOKIE_SECURE": True,
+            "CORS_ORIGINS": "https://app.example.com",
+            "RATE_LIMIT_ENABLED": True,
+            "RATE_LIMIT_STORAGE_URI": "redis://localhost:6379/0",
+            "RATE_LIMIT_KEY_PREFIX": "ai-interview-copilot",
+            "AI_PROVIDER_CHAIN": "gemini",
+            "GEMINI_API_KEY": "AIzaSyExampleNonPlaceholderKeyForTests123",
+            "GEMINI_MODEL": "gemini-3.5-flash-lite",
+            "CODE_EXECUTION_API_URL": "https://piston.example.com/api/v2",
+            "CODE_EXECUTION_AUTH_TOKEN": "prod-code-execution-secret-token",
+        }
+        values.update(production_defaults)
+
     values.update(overrides)
 
     return Settings(
         _env_file=None,
         **values,
     )
-
-
+    
 def test_development_allows_insecure_lax_cookie() -> None:
     settings = make_settings()
 
