@@ -23,6 +23,7 @@ services:
     env_file:
       - ./server/.env
     environment:
+      ENVIRONMENT: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@db:5432/${POSTGRES_DB:-ai_interview_copilot}
     depends_on:
       db:
