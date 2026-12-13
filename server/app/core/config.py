@@ -362,10 +362,11 @@ class Settings(BaseSettings):
                     f"A model must be configured for provider '{provider}'"
                 )
 
-
     def _validate_production_code_execution(self) -> None:
         try:
             parsed = urlsplit(self.CODE_EXECUTION_API_URL)
+
+            # Validate the configured port format and range.
             _ = parsed.port
 
         except ValueError:
@@ -386,7 +387,9 @@ class Settings(BaseSettings):
             )
         ):
             raise ValueError(
-                "Production code execution requires a valid HTTPS endpoint"
+                "CODE_EXECUTION_API_URL must be a valid HTTPS endpoint "
+                "without credentials, query parameters, or fragments "
+                "in production"
             )
 
         if not self.CODE_EXECUTION_AUTH_TOKEN:
