@@ -1,6 +1,8 @@
 import io
 import os
 
+os.environ["ENVIRONMENT"] = "test"
+
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("JWT_SECRET", "test-secret")
 os.environ.setdefault("JWT_ALGORITHM", "HS256")
