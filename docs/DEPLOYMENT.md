@@ -677,6 +677,32 @@ Limitations include:
 
 Do not treat this arrangement as durable production storage.
 
+## Production configuration validation
+
+The backend enforces fail-fast configuration validation when ENVIRONMENT=production.
+
+Production startup requires:
+
+- A non-placeholder JWT secret containing at least 32 bytes.
+- HS256 token signing under the current signing configuration.
+- Secure refresh-token cookies.
+- Explicit HTTPS CORS origins.
+- Enabled rate limiting.
+- Shared Redis-compatible rate-limit storage.
+- Valid credentials and model names for each configured AI provider.
+- An authenticated HTTPS code execution endpoint.
+- An S3 bucket and region when S3 storage is selected.
+
+The production Docker Compose file explicitly sets ENVIRONMENT=production.
+
+Configure an external Redis service and the authenticated code execution proxy before starting the production backend.
+
+Configuration validation does not verify external service connectivity, availability, or sandbox isolation. These requirements must be verified separately.
+
+Local development and automated tests may continue using in-memory rate limiting and mocked AI services.
+
+Do not print or serialize the complete application configuration because it contains sensitive credentials.
+
 ## Production checklist
 
 Before inviting real users:
