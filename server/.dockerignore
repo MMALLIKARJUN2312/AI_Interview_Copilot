@@ -1,7 +1,40 @@
-__pycache__
+# Version control
+.git
+.gitignore
+
+# Python virtual environments
+.venv/
+venv/
+
+# Python caches
+**/__pycache__/
 *.pyc
 *.pyo
-.pytest_cache
-venv
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Test artifacts
+tests/
+.coverage
+htmlcov/
+.pytest-tmp/
+pytest.ini
+
+# Environment configuration and secrets
 .env
+.env.*
+!.env.example
+
+# Local runtime data
 uploads/
+*.log
+
+# Development metadata
+.vscode/
+.idea/
+
+# Local build artifacts
+build/
+dist/
+*.egg-info/

@@ -73,3 +73,6 @@ build/
 .pytest-tmp/
 server/.pytest_cache/
 server/.pytest-tmp/
+.coverage
+htmlcov/
+.pytest-tmp/
