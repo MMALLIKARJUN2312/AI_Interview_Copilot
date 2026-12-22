@@ -7,36 +7,28 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
     "fastapi",
     "uvicorn[standard]",
-
     "sqlalchemy",
     "alembic",
     "psycopg[binary]>=3.2,<4",
     "pgvector",
-
     "python-dotenv",
     "pydantic",
     "pydantic-settings",
-
-    "python-jose[cryptography]",
     "passlib[bcrypt]",
     "bcrypt==4.0.1",
-
     "langchain",
     "langgraph",
     "openai",
     "google-genai",
-
     "httpx",
     "python-multipart",
     "email-validator",
     "pypdf",
-
     "tenacity>=9.0.0",
-
     "slowapi",
     "redis>=5,<8",
-
     "boto3",
+    "pyjwt[crypto]>=2.15.1",
 ]
 
 [dependency-groups]

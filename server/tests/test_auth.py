@@ -1,6 +1,6 @@
 import pytest
 from sqlalchemy.exc import IntegrityError
-from jose import jwt
+import jwt
 
 from app.core.config import settings
 from app.services.user_service import UserService

@@ -1,5 +1,6 @@
 from fastapi import Request
-from jose import JWTError, jwt
+import jwt
+from jwt.exceptions import InvalidTokenError
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 
@@ -42,7 +43,7 @@ def account_or_ip_key(request: Request) -> str:
                 and int(subject) > 0
             ):
                 return f"account:{subject}"
-        except JWTError:
+        except InvalidTokenError:
             pass
 
     client_address = (

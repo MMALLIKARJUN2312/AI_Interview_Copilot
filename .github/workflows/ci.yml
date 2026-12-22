@@ -6,6 +6,13 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   backend-tests:
     name: Backend tests
@@ -92,12 +99,59 @@ jobs:
       - name: Apply database migrations
         run: uv run --locked --no-dev alembic upgrade head
 
+  dependency-security:
+    name: Backend dependency security
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: server
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          version: "0.13.9"
+          require-checksums: true
+          enable-cache: true
+          cache-dependency-glob: "server/uv.lock"
+
+      - name: Validate dependency lockfile
+        run: uv lock --check
+
+      - name: Verify generated requirements
+        run: |
+          uv export \
+            --locked \
+            --no-dev \
+            --no-emit-project \
+            --no-header \
+            --format requirements.txt \
+            --output-file requirements.txt
+
+          git diff --exit-code -- requirements.txt
+
+      - name: Audit runtime dependencies
+        run: |
+          uv run --locked --only-group audit \
+            pip-audit \
+            --require-hashes \
+            --no-deps \
+            --requirement requirements.txt
   frontend-checks:
     name: Frontend lint, typecheck, build
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: client
+        
     steps:
       - uses: actions/checkout@v4
 

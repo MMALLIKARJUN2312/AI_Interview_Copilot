@@ -1,6 +1,7 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
+import jwt
+from jwt.exceptions import InvalidTokenError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -46,7 +47,7 @@ def get_current_user(
         if user_id <= 0:
             raise ValueError("Invalid user identifier")
 
-    except (JWTError, TypeError, ValueError) as error:
+    except (InvalidTokenError, TypeError, ValueError) as error:
         raise invalid_token_exception() from error
 
     user = UserService.get_user_by_id(db, user_id)
