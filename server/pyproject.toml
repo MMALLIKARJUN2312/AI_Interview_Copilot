@@ -26,7 +26,7 @@ dependencies = [
     "pypdf",
     "tenacity>=9.0.0",
     "slowapi",
-    "redis>=5,<8",
+    "redis>=5,<9",
     "boto3",
     "pyjwt[crypto]>=2.15.1",
 ]
